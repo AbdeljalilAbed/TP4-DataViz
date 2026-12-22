@@ -1,9 +1,9 @@
 // 1. Initialisation du SVG
 const margin = {
-  top: 0,
+  top: 150,
   right: 30,
   bottom: 20,
-  left: 10,
+  left: 150,
 };
 
 const width = 960;
@@ -23,29 +23,120 @@ d3.json("got_social_graph.json")
     const nodes = graph.nodes;
     const links = graph.links;
 
-    // 3. Création de la matrice d'adjacence
-    const adjacencymatrix = createAdjacencyMatrix(nodes, links);
+    // 3. Création de la matrice symétrique
+    const adjacencymatrix = createAdjacencyMatrix(
+      nodes,
+      links,
+      undefined,
+      true,
+    );
 
-    // Échelle de couleurs
-    const maxWeight = d3.max(links, (d) => +d.weight);
+    const maxWeight = d3.max(adjacencymatrix, (d) => d.weight);
 
     const scale = d3
       .scaleQuantize()
       .domain([0, maxWeight])
       .range(d3.schemeBlues[9]);
 
-    // 4. Dessin initial de la grille
+    // 5. Échelle discrète
+    const positionsPersonnages = d3.range(nodes.length);
+
+    const echellexy = d3
+      .scaleBand()
+      .range([0, 800])
+      .domain(appearances)
+      .paddingInner(0.1)
+      .align(0)
+      .round(true);
+
+    // 6. Échelle ordinale des zones
+    const zoneScale = d3.scaleOrdinal(d3.schemeCategory10);
+
+    // 4 et 6. Dessin de la matrice
     const matrixViz = svg
       .selectAll("rect")
       .data(adjacencymatrix)
       .join("rect")
-      .attr("width", 5)
-      .attr("height", 5)
-      .attr("x", (d) => d.x * 6)
-      .attr("y", (d) => d.y * 6)
+      .attr("width", echellexy.bandwidth())
+      .attr("height", echellexy.bandwidth())
+      .attr("x", (d) => echellexy(d.x))
+      .attr("y", (d) => echellexy(d.y))
       .style("stroke", "#ffffff")
       .style("stroke-width", "0.2px")
-      .style("fill", (d) => scale(d.weight));
+      .style("fill", (d) =>
+        d.zone_s === d.zone_t ? zoneScale(d.zone_s) : "#ffffff",
+      )
+      .style("opacity", (d) => d.weight / maxWeight);
+
+    // 7. Groupe des lignes
+    const rows = svg
+      .append("g")
+      .selectAll("g")
+      .data(nodes)
+      .join("g")
+      .attr("transform", (d) => `translate(0, ${echellexy(d.id)})`);
+
+    rows
+      .append("text")
+      .attr("x", -5)
+      .attr("y", echellexy.bandwidth() / 2)
+      .attr("text-anchor", "end")
+      .attr("dominant-baseline", "middle")
+      .text((d) => d.character)
+      .style("font-size", "10px");
+
+    // 7. Groupe des colonnes
+    const columns = svg
+      .append("g")
+      .selectAll("g")
+      .data(nodes)
+      .join("g")
+      .attr("transform", (d) => `translate(${echellexy(d.id)}, 0) rotate(-90)`);
+
+    columns
+      .append("text")
+      .attr("x", 5)
+      .attr("y", echellexy.bandwidth() / 2)
+      .attr("text-anchor", "start")
+      .text((d) => d.character)
+      .style("font-size", "10px");
+
+    // Fonction de réordonnancement
+    function update(newPositions) {
+      echellexy.domain(newPositions);
+
+      rows
+        .transition()
+        .duration(800)
+        .attr("transform", (d) => `translate(0, ${echellexy(d.id)})`);
+
+      columns
+        .transition()
+        .duration(800)
+        .attr(
+          "transform",
+          (d) => `translate(${echellexy(d.id)}, 0) rotate(-90)`,
+        );
+
+      matrixViz
+        .transition()
+        .duration(800)
+        .attr("x", (d) => echellexy(d.x))
+        .attr("y", (d) => echellexy(d.y));
+    }
+
+    // Événement du sélecteur HTML
+    d3.select("#order-select").on("change", function () {
+      const selectedOrder = this.value;
+
+      if (selectedOrder === "appearances") {
+        update(appearances);
+      } else if (selectedOrder === "zones") {
+        update(zones);
+      } else if (selectedOrder === "influences") {
+        update(influences);
+      }
+    });
   })
   .catch(function (error) {
     console.error("Erreur lors du chargement des données :", error);
