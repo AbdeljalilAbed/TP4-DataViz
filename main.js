@@ -1,3 +1,4 @@
+// 1. Initialisation du SVG
 const margin = {
   top: 0,
   right: 30,
@@ -8,7 +9,6 @@ const margin = {
 const width = 960;
 const height = 960;
 
-// Chargement du fichier JSON
 const svg = d3
   .select("#visu-tp4")
   .append("svg")
@@ -17,30 +17,36 @@ const svg = d3
   .append("g")
   .attr("transform", `translate(${margin.left}, ${margin.top})`);
 
-d3.json("got_social_graph.json").then(function (graph) {
-  const nodes = graph.nodes;
-  const links = graph.links;
+// 2. Chargement des données
+d3.json("got_social_graph.json")
+  .then(function (graph) {
+    const nodes = graph.nodes;
+    const links = graph.links;
 
-  // Création de la matrice d'adjacence
-  const adjacencymatrix = createAdjacencyMatrix(nodes, links);
+    // 3. Création de la matrice d'adjacence
+    const adjacencymatrix = createAdjacencyMatrix(nodes, links);
 
-  // Vérification des données
-  console.log("Nombre de sommets :", nodes.length);
-  console.log("Nombre d'arêtes :", links.length);
-  console.log("Nombre de cellules :", adjacencymatrix.length);
-});
+    // Échelle de couleurs
+    const maxWeight = d3.max(links, (d) => +d.weight);
 
-//ECHELLE D'INTENSITE
+    const scale = d3
+      .scaleQuantize()
+      .domain([0, maxWeight])
+      .range(d3.schemeBlues[9]);
 
-// Calcul du poids maximal des relations
-const maxWeight = d3.max(links, (d) => +d.weight);
-
-// Création de l'échelle de couleurs
-const scale = d3
-  .scaleQuantize()
-  .domain([0, maxWeight])
-  .range(d3.schemeBlues[9]);
-
-// Vérification
-console.log("Poids maximal :", maxWeight);
-console.log("Couleur pour un poids de 5 :", scale(5));
+    // 4. Dessin initial de la grille
+    const matrixViz = svg
+      .selectAll("rect")
+      .data(adjacencymatrix)
+      .join("rect")
+      .attr("width", 5)
+      .attr("height", 5)
+      .attr("x", (d) => d.x * 6)
+      .attr("y", (d) => d.y * 6)
+      .style("stroke", "#ffffff")
+      .style("stroke-width", "0.2px")
+      .style("fill", (d) => scale(d.weight));
+  })
+  .catch(function (error) {
+    console.error("Erreur lors du chargement des données :", error);
+  });
