@@ -8,6 +8,7 @@ const margin = {
 const width = 960;
 const height = 960;
 
+// Chargement du fichier JSON
 const svg = d3
   .select("#visu-tp4")
   .append("svg")
@@ -15,3 +16,16 @@ const svg = d3
   .attr("height", height)
   .append("g")
   .attr("transform", `translate(${margin.left}, ${margin.top})`);
+
+d3.json("got_social_graph.json").then(function (graph) {
+  const nodes = graph.nodes;
+  const links = graph.links;
+
+  // Création de la matrice d'adjacence
+  const adjacencymatrix = createAdjacencyMatrix(nodes, links);
+
+  // Vérification des données
+  console.log("Nombre de sommets :", nodes.length);
+  console.log("Nombre d'arêtes :", links.length);
+  console.log("Nombre de cellules :", adjacencymatrix.length);
+});
