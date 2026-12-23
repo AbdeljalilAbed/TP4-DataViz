@@ -43,7 +43,7 @@ d3.json("got_social_graph.json")
 
     const echellexy = d3
       .scaleBand()
-      .range([0, 800])
+      .range([0, 1000])
       .domain(appearances)
       .paddingInner(0.1)
       .align(0)
@@ -52,6 +52,11 @@ d3.json("got_social_graph.json")
     // 6. Échelle ordinale des zones
     const zoneScale = d3.scaleOrdinal(d3.schemeCategory10);
 
+    const opacityScale = d3
+      .scaleLinear()
+      .domain([0, maxWeight])
+      .range([0.35, 1])
+      .clamp(true);
     // 4 et 6. Dessin de la matrice
     const matrixViz = svg
       .selectAll("rect")
@@ -66,9 +71,9 @@ d3.json("got_social_graph.json")
       .style("fill", (d) =>
         d.zone_s === d.zone_t ? zoneScale(d.zone_s) : "#ffffff",
       )
-      .style("opacity", (d) => d.weight / maxWeight);
-
-    // 7. Groupe des lignes
+      .style("fill-opacity", (d) =>
+        d.weight > 0 ? opacityScale(d.weight) : 0,
+      ); // 7. Groupe des lignes
     const rows = svg
       .append("g")
       .selectAll("g")
